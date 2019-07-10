@@ -173,6 +173,12 @@ endif
 
 all:	$(notdir $(KBUILD_IMAGE))
 
+KBUILD_DTBO_IMG := dtbo.img
+
+PHONY += $(KBUILD_DTBO_IMG)
+$(KBUILD_DTBO_IMG): dtbs
+	$(Q)$(MAKE) $(build)=$(boot) $(boot)/$@
+
 image.fit: dtbs
 
 vmlinuz.efi image.fit: Image
