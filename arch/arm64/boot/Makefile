@@ -17,9 +17,10 @@
 OBJCOPYFLAGS_Image :=-O binary -R .note -R .note.gnu.build-id -R .comment -S
 
 targets := Image Image.bz2 Image.gz Image.lz4 Image.lzma Image.lzo \
-	Image.zst Image.xz image.fit dtbo.img
+	Image.zst Image.xz image.fit dtbo.img dtb.img
 
 DTBO_OBJS := $(shell find $(obj)/dts -name '*.dtbo' 2>/dev/null | sort)
+DTB_OBJS := $(shell find $(obj)/dts -name '*.dtb' 2>/dev/null | sort)
 
 $(obj)/Image: vmlinux FORCE
 	$(call if_changed,objcopy)
@@ -50,6 +51,9 @@ $(obj)/image.fit: $(obj)/Image $(obj)/dts/dtbs-list FORCE
 
 $(obj)/dtbo.img: $(DTBO_OBJS) FORCE
 	$(call if_changed,mkdtimg)
+
+$(obj)/dtb.img: $(DTB_OBJS) FORCE
+	$(call if_changed,cat)
 
 EFI_ZBOOT_PAYLOAD	:= Image
 EFI_ZBOOT_BFD_TARGET	:= elf64-littleaarch64

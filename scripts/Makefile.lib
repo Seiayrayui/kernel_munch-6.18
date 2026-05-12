@@ -420,6 +420,12 @@ quiet_cmd_mkdtimg = DTBOIMG $@
       cmd_mkdtimg = $(PYTHON3) $(srctree)/scripts/mkdtboimg.py create $@ \
 		--page_size=4096 $(filter-out FORCE,$^)
 
+# cat
+# ---------------------------------------------------------------------------
+
+quiet_cmd_cat = CAT     $@
+      cmd_cat = cat $(filter-out FORCE,$^) > $@
+
 # XZ
 # ---------------------------------------------------------------------------
 # Use xzkern or xzkern_with_size to compress the kernel image and xzmisc to

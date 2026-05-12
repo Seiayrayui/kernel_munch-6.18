@@ -174,9 +174,13 @@ endif
 all:	$(notdir $(KBUILD_IMAGE))
 
 KBUILD_DTBO_IMG := dtbo.img
+KBUILD_DTB_IMG := dtb.img
 
-PHONY += $(KBUILD_DTBO_IMG)
+PHONY += $(KBUILD_DTBO_IMG) $(KBUILD_DTB_IMG)
 $(KBUILD_DTBO_IMG): dtbs
+	$(Q)$(MAKE) $(build)=$(boot) $(boot)/$@
+
+$(KBUILD_DTB_IMG): dtbs
 	$(Q)$(MAKE) $(build)=$(boot) $(boot)/$@
 
 image.fit: dtbs
