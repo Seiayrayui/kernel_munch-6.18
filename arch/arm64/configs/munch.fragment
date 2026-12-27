@@ -486,3 +486,8 @@ CONFIG_BFQ_GROUP_IOSCHED=y
 # CONFIG_DEBUG_SPINLOCK is not set
 # CONFIG_DEBUG_PREEMPT is not set
 # CONFIG_FTRACE is not set
+
+# ThinLTO: parallel LTO, matches the 404-fork build. The LTO choice
+# defaults to LTO_NONE when unset; CFI and KASAN are already off in
+# this fragment, so there is no LTO conflict here.
+CONFIG_LTO_CLANG_THIN=y
