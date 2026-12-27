@@ -10,6 +10,14 @@ on:
         description: "Branch to build"
         required: true
         default: "android17-6.18"
+      bakasu:
+        description: "BakaSU in-kernel (off = CONFIG_KSU not set, for boot isolation testing)"
+        required: false
+        default: "on"
+        type: choice
+        options:
+          - "on"
+          - "off"
 
 jobs:
   build:
@@ -66,17 +74,27 @@ jobs:
           ccache -z || true
 
       - name: Configure Kernel
+        env:
+          BAKASU: ${{ github.event.inputs.bakasu }}
         run: |
           set -e
           export ARCH=arm64
           export SUBARCH=arm64
           make O=out ARCH=arm64 LLVM=1 CLANG_TRIPLE=aarch64-linux-gnu- gki_defconfig
           scripts/kconfig/merge_config.sh -m -O out out/.config arch/arm64/configs/munch.fragment arch/arm64/configs/munch-camera.fragment
+          if [ "$BAKASU" = "off" ]; then
+            printf '# CONFIG_KSU is not set\n' > /tmp/no_ksu.fragment
+            scripts/kconfig/merge_config.sh -m -O out out/.config /tmp/no_ksu.fragment
+          fi
           make O=out ARCH=arm64 LLVM=1 CLANG_TRIPLE=aarch64-linux-gnu- olddefconfig
-          echo "=== BakaSU check ==="
-          grep -q '^CONFIG_KSU=y$' out/.config || { echo "::error::CONFIG_KSU is not =y"; exit 1; }
-          grep -q '^CONFIG_KSU_TRACEPOINT_HOOK=y$' out/.config || { echo "::error::CONFIG_KSU_TRACEPOINT_HOOK is not =y"; exit 1; }
-          grep '^CONFIG_KSU' out/.config
+          echo "=== BakaSU check (bakasu=$BAKASU) ==="
+          if [ "$BAKASU" = "off" ]; then
+            grep -q '^# CONFIG_KSU is not set$' out/.config || { echo "::error::CONFIG_KSU should be off"; exit 1; }
+          else
+            grep -q '^CONFIG_KSU=y$' out/.config || { echo "::error::CONFIG_KSU is not =y"; exit 1; }
+            grep -q '^CONFIG_KSU_TRACEPOINT_HOOK=y$' out/.config || { echo "::error::CONFIG_KSU_TRACEPOINT_HOOK is not =y"; exit 1; }
+          fi
+          grep '^CONFIG_KSU' out/.config || true
 
       - name: Build Kernel
         env:
