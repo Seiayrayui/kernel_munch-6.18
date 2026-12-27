@@ -1776,13 +1776,14 @@ static const struct {
 static unsigned int uclamp_assist_cap(struct task_group *tg)
 {
 	struct cgroup_subsys_state *css = &tg->css;
+	struct cgroup *cgrp = css->cgroup;
 	const char *name;
 	int i;
 
-	if (!css->kn)
+	if (!cgrp || !cgrp->kn)
 		return 0;
 
-	name = css->kn->name;
+	name = cgrp->kn->name;
 	for (i = 0; i < ARRAY_SIZE(uclamp_assist_caps); i++) {
 		if (!strcmp(name, uclamp_assist_caps[i].name))
 			return uclamp_assist_caps[i].cap_pct *
@@ -9042,7 +9043,7 @@ const char *preempt_model_str(void)
 
 		if (IS_ENABLED(CONFIG_PREEMPT_DYNAMIC)) {
 			seq_buf_printf(&s, "(%s)%s",
-				       preempt_dynamic_mode >= 0 ?
+				       preempt_dynamic_mode >= 0 && preempt_dynamic_mode < (int)ARRAY_SIZE(preempt_modes) ?
 				       preempt_modes[preempt_dynamic_mode] : "undef",
 				       brace ? "}" : "");
 			return seq_buf_str(&s);
