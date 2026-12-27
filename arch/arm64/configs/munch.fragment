@@ -491,3 +491,7 @@ CONFIG_BFQ_GROUP_IOSCHED=y
 # defaults to LTO_NONE when unset; CFI and KASAN are already off in
 # this fragment, so there is no LTO conflict here.
 CONFIG_LTO_CLANG_THIN=y
+
+# zram default compression algorithm (Kconfig default is lzo-rle;
+# the LZ4 backend and CRYPTO_LZ4 are already built-in in gki_defconfig)
+CONFIG_ZRAM_DEF_COMP_LZ4=y
