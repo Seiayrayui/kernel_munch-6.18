@@ -516,3 +516,9 @@ CONFIG_ZRAM_BACKEND_LZ4=y
 # CONFIG_ZRAM_BACKEND_DEFLATE is not set
 # CONFIG_ZRAM_BACKEND_842 is not set
 # CONFIG_ZRAM_MULTI_COMP is not set
+
+# io scheduler: BFQ only (enabled above), deadline/kyber off. With
+# BFQ as the only compiled elevator besides "none", it becomes the
+# runtime default without needing userspace switching.
+# CONFIG_MQ_IOSCHED_DEADLINE is not set
+# CONFIG_MQ_IOSCHED_KYBER is not set
