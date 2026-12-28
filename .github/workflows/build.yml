@@ -80,7 +80,7 @@ jobs:
           set -e
           export ARCH=arm64
           export SUBARCH=arm64
-          make O=out ARCH=arm64 LLVM=1 CLANG_TRIPLE=aarch64-linux-gnu- gki_defconfig microdoid_defconfig
+          make O=out ARCH=arm64 LLVM=1 CLANG_TRIPLE=aarch64-linux-gnu- gki_defconfig microdroid_defconfig
           scripts/kconfig/merge_config.sh -m -O out out/.config arch/arm64/configs/munch.fragment arch/arm64/configs/munch-camera.fragment
           if [ "$KSU_FEATURE" = "off" ]; then
             printf '# CONFIG_KSU is not set\n' > /tmp/no_ksu.fragment
