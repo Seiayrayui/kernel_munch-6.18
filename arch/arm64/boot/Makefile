@@ -19,8 +19,11 @@ OBJCOPYFLAGS_Image :=-O binary -R .note -R .note.gnu.build-id -R .comment -S
 targets := Image Image.bz2 Image.gz Image.lz4 Image.lzma Image.lzo \
 	Image.zst Image.xz image.fit dtbo.img dtb.img
 
-DTBO_OBJS := $(shell find $(obj)/dts -name '*.dtbo' 2>/dev/null | sort)
-DTB_OBJS := $(shell find $(obj)/dts -name '*.dtb' 2>/dev/null | sort)
+# Only the munch devices are packed: dtbs also builds the DTBs/overlays of
+# every other Qualcomm board, while the boot image expects dtbo.img with the
+# single munch overlay entry and dtb.img with the munch base DTB only.
+DTBO_OBJS := $(shell find $(obj)/dts -name 'sm8250-xiaomi-munch-overlay.dtbo' 2>/dev/null | sort)
+DTB_OBJS := $(shell find $(obj)/dts -name 'sm8250-xiaomi-munch-base.dtb' 2>/dev/null | sort)
 
 $(obj)/Image: vmlinux FORCE
 	$(call if_changed,objcopy)
