@@ -468,6 +468,25 @@ CONFIG_GKI_HIDDEN_SOC_BUS_CONFIGS=y
 CONFIG_GKI_HIDDEN_IOMMU_CONFIGS=y
 CONFIG_GKI_HIDDEN_MM_CONFIGS=y
 CONFIG_GKI_LEGACY_WEXT_ALLCONFIG=y
+# The gki_defconfig selects all of the hidden configs through
+# GKI_HACKS_TO_FIX. merge_config.sh -m only replaces the lines the
+# fragment mentions, so the ones we do not use would stay on and pull
+# in extra DRM/MMC/MTK/X86/virtual code. Pin them off explicitly, and
+# the dynamic task_struct (which the verified build did not use).
+# CONFIG_GKI_DYNAMIC_TASK_STRUCT_SIZE is not set
+# CONFIG_GKI_HIDDEN_CRYPTO_CONFIGS is not set
+# CONFIG_GKI_HIDDEN_DRM_CONFIGS is not set
+# CONFIG_GKI_HIDDEN_ETHERNET_CONFIGS is not set
+# CONFIG_GKI_HIDDEN_GPIO_CONFIGS is not set
+# CONFIG_GKI_HIDDEN_HYPERVISOR_CONFIGS is not set
+# CONFIG_GKI_HIDDEN_MCP251XFD_CONFIGS is not set
+# CONFIG_GKI_HIDDEN_MMC_CONFIGS is not set
+# CONFIG_GKI_HIDDEN_MTK_CONFIGS is not set
+# CONFIG_GKI_HIDDEN_NET_CONFIGS is not set
+# CONFIG_GKI_HIDDEN_UFS_CONFIGS is not set
+# CONFIG_GKI_HIDDEN_VIRTUAL_CONFIGS is not set
+# CONFIG_GKI_HIDDEN_X86_CONFIGS is not set
+# CONFIG_GKI_HIDDEN_XFRM_OFFLOAD_CONFIGS is not set
 CONFIG_EXTCON=y
 CONFIG_TMPFS_XATTR=y
 CONFIG_TMPFS_POSIX_ACL=y
@@ -495,10 +514,9 @@ CONFIG_ANDROID_BINDER_IPC=y
 CONFIG_ANDROID_BINDERFS=y
 CONFIG_ANDROID_VENDOR_HOOKS=y
 
-# ThinLTO: parallel LTO, matches the 404-fork build. The LTO choice
-# defaults to LTO_NONE when unset; CFI and KASAN are already off in
-# this fragment, so there is no LTO conflict here.
-CONFIG_LTO_CLANG_THIN=y
+# LTO back to none for boot isolation: the verified dev build uses
+# LTO_NONE. The LTO choice has no default, so select LTO_NONE.
+CONFIG_LTO_NONE=y
 
 # zram default compression algorithm (Kconfig default is lzo-rle;
 # the LZ4 backend and CRYPTO_LZ4 are already built-in in gki_defconfig)
