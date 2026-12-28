@@ -476,7 +476,7 @@ CONFIG_BFQ_GROUP_IOSCHED=y
 
 # Debug overhead off, parity with the 404-fork production config.
 # PSTORE stays on above (CONFIG_PSTORE=y/CONFIG_PSTORE_RAM=y); none of
-# these affect pstore, which does not depend on DEBUG_FS/FTRACE.
+# these affect pstore.
 # CONFIG_UBSAN is not set
 # CONFIG_KFENCE is not set
 # CONFIG_DEBUG_MEMORY_INIT is not set
@@ -485,7 +485,15 @@ CONFIG_BFQ_GROUP_IOSCHED=y
 # CONFIG_PROVE_LOCKING is not set
 # CONFIG_DEBUG_SPINLOCK is not set
 # CONFIG_DEBUG_PREEMPT is not set
-# CONFIG_FTRACE is not set
+
+# FTRACE must stay on: it is a menuconfig that brings in TRACING, which
+# selects EVENT_TRACING and TRACEPOINTS. ANDROID_BINDER_IPC depends on
+# EVENT_TRACING and ANDROID_VENDOR_HOOKS on TRACEPOINTS, so turning FTRACE
+# off silently disables Binder and Android cannot boot. Keep both pinned on.
+CONFIG_FTRACE=y
+CONFIG_ANDROID_BINDER_IPC=y
+CONFIG_ANDROID_BINDERFS=y
+CONFIG_ANDROID_VENDOR_HOOKS=y
 
 # ThinLTO: parallel LTO, matches the 404-fork build. The LTO choice
 # defaults to LTO_NONE when unset; CFI and KASAN are already off in
