@@ -56,9 +56,9 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/.cache/ccache
-          key: ccache-6.18-${{ github.ref_name }}-${{ hashFiles('arch/arm64/configs/munch.fragment', 'arch/arm64/configs/gki_defconfig') }}
+          key: ccache-6.18-${{ hashFiles('.github/workflows/build.yml', 'arch/arm64/configs/munch.fragment', 'arch/arm64/configs/munch-camera.fragment') }}-${{ github.sha }}
           restore-keys: |
-            ccache-6.18-${{ github.ref_name }}-
+            ccache-6.18-${{ hashFiles('.github/workflows/build.yml', 'arch/arm64/configs/munch.fragment', 'arch/arm64/configs/munch-camera.fragment') }}-
             ccache-6.18-
 
       - name: Download Neutron Clang
@@ -73,7 +73,8 @@ jobs:
           export PATH=$CLANG_DIR:$PATH
           which clang
           clang --version | head -1
-          ccache -z || true
+          ccache --max-size=2G
+          ccache --zero-stats
 
       - name: Configure Kernel
         env:
@@ -82,13 +83,15 @@ jobs:
           set -e
           export ARCH=arm64
           export SUBARCH=arm64
-          make O=out ARCH=arm64 LLVM=1 CLANG_TRIPLE=aarch64-linux-gnu- gki_defconfig
+          make O=out ARCH=arm64 LLVM=1 CLANG_TRIPLE=aarch64-linux-gnu- \
+            CC="ccache clang" HOSTCC="ccache gcc" gki_defconfig
           scripts/kconfig/merge_config.sh -m -O out out/.config arch/arm64/configs/munch.fragment arch/arm64/configs/munch-camera.fragment
           if [ "$KSU_FEATURE" = "off" ]; then
             printf '# CONFIG_KSU is not set\n' > /tmp/no_ksu.fragment
             scripts/kconfig/merge_config.sh -m -O out out/.config /tmp/no_ksu.fragment
           fi
-          make O=out ARCH=arm64 LLVM=1 CLANG_TRIPLE=aarch64-linux-gnu- olddefconfig
+          make O=out ARCH=arm64 LLVM=1 CLANG_TRIPLE=aarch64-linux-gnu- \
+            CC="ccache clang" HOSTCC="ccache gcc" olddefconfig
           echo "=== KSU check (ksu=$KSU_FEATURE) ==="
           if [ "$KSU_FEATURE" = "off" ]; then
             grep -q '^# CONFIG_KSU is not set$' out/.config || { echo "::error::CONFIG_KSU should be off"; exit 1; }
@@ -98,20 +101,18 @@ jobs:
           grep '^CONFIG_KSU' out/.config || true
 
       - name: Build Kernel
-        env:
-          CCACHE_DIR: ${{ github.workspace }}/.ccache
         run: |
           export ARCH=arm64
           export SUBARCH=arm64
-          mkdir -p "$CCACHE_DIR"
+          # ccache wraps clang and host gcc; the LTO link still runs in full.
           make O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 \
             CLANG_TRIPLE=aarch64-linux-gnu- \
             CROSS_COMPILE=aarch64-linux-gnu- \
-            CC="ccache clang" -j$(nproc) Image dtbs
+            CC="ccache clang" HOSTCC="ccache gcc" -j$(nproc) Image dtbs
           make O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 \
             CLANG_TRIPLE=aarch64-linux-gnu- \
             CROSS_COMPILE=aarch64-linux-gnu- \
-            CC="ccache clang" dtbo.img dtb.img
+            CC="ccache clang" HOSTCC="ccache gcc" dtbo.img dtb.img
           ccache -s || true
           test -s out/arch/arm64/boot/Image
           test -s out/arch/arm64/boot/dts/qcom/sm8250-xiaomi-munch-base.dtb
