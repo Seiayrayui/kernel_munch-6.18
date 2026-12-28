@@ -363,6 +363,9 @@ CONFIG_DEBUG_INFO_BTF_NO_DRIVERS=y
 # CONFIG_ARM_PKVM_GUEST is not set
 # CONFIG_PKVM_PVIOMMU is not set
 CONFIG_EFI=y
+CONFIG_EFI_ARMSTUB_DTB_LOADER=y
+CONFIG_EFIVAR_FS=m
+CONFIG_DMI=y
 # CONFIG_PTP_1588_CLOCK_KVM is not set
 
 # Hardware that the phone neither has nor can get over USB
