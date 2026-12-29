@@ -73,7 +73,7 @@ jobs:
           export PATH=$CLANG_DIR:$PATH
           which clang
           clang --version | head -1
-          ccache --max-size=2G
+          ccache --max-size=4G
           ccache --zero-stats
 
       - name: Configure Kernel
