@@ -556,8 +556,32 @@ CONFIG_ZRAM_BACKEND_LZ4=y
 # CONFIG_ZRAM_BACKEND_842 is not set
 # CONFIG_ZRAM_MULTI_COMP is not set
 
-# io scheduler: BFQ only (enabled above), deadline/kyber off. With
-# BFQ as the only compiled elevator besides "none", it becomes the
-# runtime default without needing userspace switching.
+# io scheduler: BFQ only (enabled above), deadline/kyber off.
+# Compiling BFQ in is not enough to make it the runtime default:
+# elevator_set_default() hardcodes mq-deadline and falls back to
+# "none" when it is unavailable, so block/elevator.c is patched to
+# prefer bfq (mq-deadline stays as the fallback if BFQ is absent).
 # CONFIG_MQ_IOSCHED_DEADLINE is not set
 # CONFIG_MQ_IOSCHED_KYBER is not set
+
+# TCP congestion control: BBR only, and BBR by default. Every other
+# algorithm is off (Reno is always built in and cannot be disabled).
+# BBR requires the fq pacing scheduler, pin it on as well.
+CONFIG_TCP_CONG_BBR=y
+CONFIG_DEFAULT_BBR=y
+CONFIG_NET_SCH_FQ=y
+# CONFIG_TCP_CONG_BIC is not set
+# CONFIG_TCP_CONG_CUBIC is not set
+# CONFIG_TCP_CONG_WESTWOOD is not set
+# CONFIG_TCP_CONG_HTCP is not set
+# CONFIG_TCP_CONG_HSTCP is not set
+# CONFIG_TCP_CONG_HYBLA is not set
+# CONFIG_TCP_CONG_VEGAS is not set
+# CONFIG_TCP_CONG_NV is not set
+# CONFIG_TCP_CONG_SCALABLE is not set
+# CONFIG_TCP_CONG_LP is not set
+# CONFIG_TCP_CONG_VENO is not set
+# CONFIG_TCP_CONG_YEAH is not set
+# CONFIG_TCP_CONG_ILLINOIS is not set
+# CONFIG_TCP_CONG_DCTCP is not set
+# CONFIG_TCP_CONG_CDG is not set
