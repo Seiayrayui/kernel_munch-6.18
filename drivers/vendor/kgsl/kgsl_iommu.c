@@ -1666,11 +1666,23 @@ static int kgsl_iommu_init(struct kgsl_mmu *mmu)
 
 	mmu->securepagetable = kgsl_mmu_getpagetable(mmu,
 				KGSL_MMU_SECURE_PT);
-	if (IS_ERR(mmu->securepagetable)) {
-		status = PTR_ERR(mmu->securepagetable);
+	if (IS_ERR(mmu->securepagetable) || mmu->securepagetable == NULL) {
+		/*
+		 * Secure (content protection) pagetables are not
+		 * implemented in this tree: _init_secure_pt() is a stub
+		 * returning -EOPNOTSUPP. The munch overlay describes a
+		 * gfx3d_secure context bank, which sets mmu->secured, so
+		 * treating that stub as fatal fails the whole kgsl probe
+		 * and leaves the device without /dev/kgsl-3d0. Degrade to
+		 * an unsecured GPU instead: normal rendering works, only
+		 * secure playback buffers are unavailable.
+		 */
+		dev_warn(device->dev,
+			 "secure pagetable unavailable (%ld), continuing without secure playback\n",
+			 IS_ERR(mmu->securepagetable) ?
+				PTR_ERR(mmu->securepagetable) : -ENOMEM);
 		mmu->securepagetable = NULL;
-	} else if (mmu->securepagetable == NULL) {
-		status = -ENOMEM;
+		mmu->secured = false;
 	}
 
 done:
