@@ -779,7 +779,36 @@ static ssize_t store_##file_name					\
 }
 
 store_one(scaling_min_freq, min);
-store_one(scaling_max_freq, max);
+
+/*
+ * The kernel owns the frequency ceiling. Vendor thermal and power
+ * daemons rewrite scaling_max_freq from skin-temperature profiles
+ * that cap the big and prime clusters far below their hardware
+ * maximum at die temperatures nowhere near the kernel thermal
+ * trips, silently undoing the scheduler tuning. Ignore such caps:
+ * report success so the daemons do not error-loop, but keep the
+ * policy ceiling at cpuinfo.max_freq. This only gates the sysfs
+ * store; the kernel thermal framework caps through its own
+ * freq_qos request in cpufreq_cooling and is unaffected, as is
+ * critical-temperature shutdown. scaling_min_freq stays writable
+ * so interaction and launch boosts keep working.
+ */
+static ssize_t store_scaling_max_freq(struct cpufreq_policy *policy,
+				      const char *buf, size_t count)
+{
+	unsigned long val;
+	int ret;
+
+	ret = kstrtoul(buf, 0, &val);
+	if (ret)
+		return ret;
+
+	if (val < policy->cpuinfo.max_freq)
+		return count;
+
+	ret = freq_qos_update_request(policy->max_freq_req, val);
+	return ret >= 0 ? count : ret;
+}
 
 /*
  * show_cpuinfo_cur_freq - current CPU frequency as detected by hardware
@@ -834,6 +863,10 @@ static ssize_t store_scaling_governor(struct cpufreq_policy *policy,
 	ret = sscanf(buf, "%15s", str_governor);
 	if (ret != 1)
 		return -EINVAL;
+
+	/* Schedutil is the tuned governor; ignore userspace switches. */
+	if (strcmp(str_governor, "schedutil"))
+		return count;
 
 	if (cpufreq_driver->setpolicy) {
 		unsigned int new_pol;
