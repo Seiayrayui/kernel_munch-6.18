@@ -10,6 +10,7 @@
 #include <linux/kernel.h>
 #include <linux/pm_qos.h>
 #include <linux/string.h>
+#include <linux/tuning_lock.h>
 
 #define MSG_LEN 128
 
@@ -135,7 +136,7 @@ static ssize_t cpu_limits_store(struct device *dev, struct device_attribute *a,
 	 * lock. Clamp such caps to the hardware maximum; the kernel
 	 * thermal framework still caps through cpufreq_cooling.
 	 */
-	if (max < policy->cpuinfo.max_freq)
+	if (max < policy->cpuinfo.max_freq && tuning_lock_daemon())
 		max = policy->cpuinfo.max_freq;
 
 	mutex_lock(&msg_lock);

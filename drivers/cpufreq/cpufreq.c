@@ -30,6 +30,7 @@
 #include <linux/suspend.h>
 #include <linux/syscore_ops.h>
 #include <linux/tick.h>
+#include <linux/tuning_lock.h>
 #include <linux/units.h>
 #include <trace/events/power.h>
 #include <trace/hooks/cpufreq.h>
@@ -803,7 +804,7 @@ static ssize_t store_scaling_max_freq(struct cpufreq_policy *policy,
 	if (ret)
 		return ret;
 
-	if (val < policy->cpuinfo.max_freq)
+	if (val < policy->cpuinfo.max_freq && tuning_lock_daemon())
 		return count;
 
 	ret = freq_qos_update_request(policy->max_freq_req, val);
@@ -864,8 +865,8 @@ static ssize_t store_scaling_governor(struct cpufreq_policy *policy,
 	if (ret != 1)
 		return -EINVAL;
 
-	/* Schedutil is the tuned governor; ignore userspace switches. */
-	if (strcmp(str_governor, "schedutil"))
+	/* Schedutil is the tuned governor; daemons may not switch it. */
+	if (strcmp(str_governor, "schedutil") && tuning_lock_daemon())
 		return count;
 
 	if (cpufreq_driver->setpolicy) {

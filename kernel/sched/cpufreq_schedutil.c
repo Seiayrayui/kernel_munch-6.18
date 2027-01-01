@@ -7,6 +7,7 @@
  */
 #include <uapi/linux/sched/types.h>
 #include <trace/hooks/sched.h>
+#include <linux/tuning_lock.h>
 #include "sched.h"
 
 #define IOWAIT_BOOST_MIN	(SCHED_CAPACITY_SCALE / 8)
@@ -683,14 +684,20 @@ static ssize_t sugov_store_rate_limits(struct gov_attr_set *attr_set,
 	 * Rate limits are kernel tuning (up capped at 500us, down
 	 * held at 2000us in sugov_init()). Power daemons rewrite
 	 * them to 20000us, which makes frequency drops lag frames
-	 * behind. Ignore userspace writes, reporting success so
-	 * the daemons do not error-loop.
+	 * behind. Ignore daemon writes, reporting success so they
+	 * do not error-loop; the user may still change them.
 	 */
-	(void)val;
-	(void)up;
-	(void)down;
-	(void)tunables;
-	(void)sg_policy;
+	if (tuning_lock_daemon())
+		return count;
+
+	if (up)
+		tunables->up_rate_limit_us = val;
+	if (down)
+		tunables->down_rate_limit_us = val;
+
+	list_for_each_entry(sg_policy, &attr_set->policy_list, tunables_hook)
+		sugov_update_rate_limit_us(sg_policy);
+
 	return count;
 }
 
