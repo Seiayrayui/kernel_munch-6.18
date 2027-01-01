@@ -1019,7 +1019,7 @@ static inline void set_protect_slice(struct cfs_rq *cfs_rq, struct sched_entity 
 	u64 slice = normalized_sysctl_sched_base_slice;
 	u64 vprot = se->deadline;
 
-	if (sched_feat(RUN_TO_PARITY))
+	if (!sched_feat(N0_RUN_TO_PARITY))
 		slice = cfs_rq_min_slice(cfs_rq);
 
 	slice = min(slice, se->slice);
@@ -5616,7 +5616,7 @@ place_entity(struct cfs_rq *cfs_rq, struct sched_entity *se, int flags)
 	 *
 	 * EEVDF: placement strategy #1 / #2
 	 */
-	if (sched_feat(PLACE_LAG) && nr_queued && se->vlag) {
+	if (!sched_feat(N0_PLACE_LAG) && nr_queued && se->vlag) {
 		struct sched_entity *curr = cfs_rq->curr;
 		unsigned long load;
 
@@ -9477,7 +9477,7 @@ pick:
 			goto preempt;
 	}
 
-	if (sched_feat(RUN_TO_PARITY))
+	if (!sched_feat(N0_RUN_TO_PARITY))
 		update_protect_slice(cfs_rq, se);
 
 	return;
@@ -10013,7 +10013,7 @@ static int task_hot(struct task_struct *p, struct lb_env *env)
 	/*
 	 * Buddy candidates are cache hot:
 	 */
-	if (sched_feat(CACHE_HOT_BUDDY) && env->dst_rq->nr_running &&
+	if (!sched_feat(N0_CACHE_HOT_BUDDY) && env->dst_rq->nr_running &&
 	    (&p->se == env->src_rq->cfs.next))
 		return 1;
 
@@ -10098,7 +10098,7 @@ static inline long migrate_degrades_locality(struct task_struct *p,
 /*
  * Check whether the task is ineligible on the destination cpu
  *
- * When the PLACE_LAG scheduling feature is enabled and
+ * When N0_PLACE_LAG is disabled (lag preservation enabled) and
  * dst_cfs_rq->nr_queued is greater than 1, if the task
  * is ineligible, it will also be ineligible when
  * it is migrated to the destination cpu.
@@ -10108,7 +10108,7 @@ static inline int task_is_ineligible_on_dst_cpu(struct task_struct *p, int dest_
 	struct cfs_rq *dst_cfs_rq;
 
 	dst_cfs_rq = &cpu_rq(dest_cpu)->cfs;
-	if (sched_feat(PLACE_LAG) && dst_cfs_rq->h_nr_queued &&
+	if (!sched_feat(N0_PLACE_LAG) && dst_cfs_rq->h_nr_queued &&
 	    !entity_eligible(&task_rq(p)->cfs, &p->se))
 		return 1;
 

@@ -1,10 +1,10 @@
 /* SPDX-License-Identifier: GPL-2.0 */
 
 /*
- * Using the avg_vruntime, do the right thing and preserve lag across
- * sleep+wake cycles. EEVDF placement strategy #1, #2 if disabled.
+ * N0: do not preserve lag across sleep+wake cycles; use EEVDF
+ * placement strategy #1, #2 instead of the avg_vruntime lag logic.
  */
-SCHED_FEAT(PLACE_LAG, true)
+SCHED_FEAT(N0_PLACE_LAG, true)
 /*
  * Give new tasks half a slice to ease into the competition.
  */
@@ -14,13 +14,13 @@ SCHED_FEAT(PLACE_DEADLINE_INITIAL, true)
  */
 SCHED_FEAT(PLACE_REL_DEADLINE, true)
 /*
- * Inhibit (wakeup) preemption until the current task has either matched the
- * 0-lag point or until is has exhausted it's slice.
+ * N0: do not inhibit (wakeup) preemption until the current task has
+ * matched the 0-lag point or exhausted its slice.
  */
-SCHED_FEAT(RUN_TO_PARITY, true)
+SCHED_FEAT(N0_RUN_TO_PARITY, true)
 /*
- * Allow wakeup of tasks with a shorter slice to cancel RUN_TO_PARITY for
- * current.
+ * Allow wakeup of tasks with a shorter slice to cancel run-to-parity
+ * protection for current.
  */
 SCHED_FEAT(PREEMPT_SHORT, true)
 
@@ -41,10 +41,10 @@ SCHED_FEAT(NEXT_BUDDY, false)
 SCHED_FEAT(PICK_BUDDY, true)
 
 /*
- * Consider buddies to be cache hot, decreases the likeliness of a
- * cache buddy being migrated away, increases cache locality.
+ * N0: do not consider buddies cache hot, so a cache buddy is not
+ * kept from migrating away.
  */
-SCHED_FEAT(CACHE_HOT_BUDDY, true)
+SCHED_FEAT(N0_CACHE_HOT_BUDDY, true)
 
 /*
  * Delay dequeueing tasks until they get selected or woken.
