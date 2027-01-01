@@ -128,6 +128,16 @@ static ssize_t cpu_limits_store(struct device *dev, struct device_attribute *a,
 	if (!policy)
 		return -ENODEV;
 
+	/*
+	 * The kernel owns the frequency ceiling. mi_thermald caps
+	 * through this node from skin-temperature profiles far below
+	 * the kernel thermal trips, bypassing the scaling_max_freq
+	 * lock. Clamp such caps to the hardware maximum; the kernel
+	 * thermal framework still caps through cpufreq_cooling.
+	 */
+	if (max < policy->cpuinfo.max_freq)
+		max = policy->cpuinfo.max_freq;
+
 	mutex_lock(&msg_lock);
 	if (!cpu_limit_added[cpu]) {
 		ret = freq_qos_add_request(&policy->constraints, &cpu_limit_req[cpu],
