@@ -274,7 +274,7 @@ unsigned long sugov_effective_cpu_perf(int cpu, unsigned long actual,
 	 * where the extra frequency is most expensive. This replaces
 	 * the flat 25% margin, which over-boosts the big cores.
 	 */
-	if (actual < SCHED_CAPACITY_SCALE) {
+	if (actual < max) {
 		unsigned int factor;
 
 		if (cpu <= 3)
@@ -284,7 +284,14 @@ unsigned long sugov_effective_cpu_perf(int cpu, unsigned long actual,
 		else
 			factor = SUGOV_DVFS_HEADROOM_FACTOR_MID;
 
-		actual += ((SCHED_CAPACITY_SCALE - actual) *
+		/*
+		 * Scale the headroom to this CPU's capacity (max), not
+		 * SCHED_CAPACITY_SCALE: the little cluster capacity is
+		 * only 253, so an absolute 25% of 1024 added 256 at
+		 * idle, more than the whole cluster, and pinned it at
+		 * maximum frequency. 25% of 253 is 63.
+		 */
+		actual += ((max - actual) *
 			   (factor - SCHED_CAPACITY_SCALE)) >>
 			  SCHED_CAPACITY_SHIFT;
 	}
