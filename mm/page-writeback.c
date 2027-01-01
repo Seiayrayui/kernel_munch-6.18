@@ -22,6 +22,7 @@
 #include <linux/slab.h>
 #include <linux/pagemap.h>
 #include <linux/writeback.h>
+#include <linux/tuning_lock.h>
 #include <linux/init.h>
 #include <linux/backing-dev.h>
 #include <linux/task_io_accounting_ops.h>
@@ -491,6 +492,9 @@ static int dirty_background_ratio_handler(const struct ctl_table *table, int wri
 {
 	int ret;
 
+	if (write && tuning_lock_daemon())
+		return 0;
+
 	ret = proc_dointvec_minmax(table, write, buffer, lenp, ppos);
 	if (ret == 0 && write)
 		dirty_background_bytes = 0;
@@ -520,6 +524,9 @@ static int dirty_ratio_handler(const struct ctl_table *table, int write, void *b
 {
 	int old_ratio = vm_dirty_ratio;
 	int ret;
+
+	if (write && tuning_lock_daemon())
+		return 0;
 
 	ret = proc_dointvec_minmax(table, write, buffer, lenp, ppos);
 	if (ret == 0 && write && vm_dirty_ratio != old_ratio) {

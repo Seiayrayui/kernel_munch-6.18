@@ -10,6 +10,7 @@
 #include <linux/backing-dev.h>
 #include <linux/blktrace_api.h>
 #include <linux/debugfs.h>
+#include <linux/tuning_lock.h>
 
 #include "blk.h"
 #include "blk-mq.h"
@@ -70,6 +71,9 @@ queue_requests_store(struct gendisk *disk, const char *page, size_t count)
 	unsigned int memflags;
 	unsigned long nr;
 	int ret;
+
+	if (tuning_lock_daemon())
+		return count;
 
 	ret = queue_var_store(&nr, page, count);
 	if (ret < 0)
@@ -159,6 +163,9 @@ queue_ra_store(struct gendisk *disk, const char *page, size_t count)
 	unsigned long ra_kb;
 	ssize_t ret;
 	struct request_queue *q = disk->queue;
+
+	if (tuning_lock_daemon())
+		return count;
 
 	ret = queue_var_store(&ra_kb, page, count);
 	if (ret < 0)
@@ -419,6 +426,9 @@ static ssize_t
 queue_rq_affinity_store(struct gendisk *disk, const char *page, size_t count)
 {
 	ssize_t ret = -EINVAL;
+
+	if (tuning_lock_daemon())
+		return count;
 #ifdef CONFIG_SMP
 	struct request_queue *q = disk->queue;
 	unsigned long val;

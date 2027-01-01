@@ -7,6 +7,7 @@
  */
 
 #include <linux/sysctl.h>
+#include <linux/tuning_lock.h>
 #include <linux/seqlock.h>
 #include <linux/init.h>
 #include <linux/slab.h>
@@ -227,6 +228,9 @@ static int proc_tcp_congestion_control(const struct ctl_table *ctl, int write,
 		.maxlen = TCP_CA_NAME_MAX,
 	};
 	int ret;
+
+	if (write && tuning_lock_daemon())
+		return 0;
 
 	tcp_get_default_congestion_control(net, val);
 

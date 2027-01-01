@@ -36,6 +36,7 @@
 #include <linux/hash.h>
 #include <linux/uaccess.h>
 #include <linux/pm_runtime.h>
+#include <linux/tuning_lock.h>
 
 #include <trace/events/block.h>
 
@@ -791,6 +792,9 @@ ssize_t elv_iosched_store(struct gendisk *disk, const char *buf,
 	int ret;
 	struct request_queue *q = disk->queue;
 	struct blk_mq_tag_set *set = q->tag_set;
+
+	if (tuning_lock_daemon())
+		return count;
 
 	/* Make sure queue is not in the middle of being removed */
 	if (!blk_queue_registered(q))
