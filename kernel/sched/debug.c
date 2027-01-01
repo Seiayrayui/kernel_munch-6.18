@@ -8,6 +8,7 @@
  */
 #include <linux/debugfs.h>
 #include <linux/nmi.h>
+#include <linux/tuning_lock.h>
 #include "sched.h"
 
 /*
@@ -130,6 +131,9 @@ sched_feat_write(struct file *filp, const char __user *ubuf,
 		size_t cnt, loff_t *ppos)
 {
 	char buf[64];
+
+	if (tuning_lock_daemon())
+		return cnt;
 	char *cmp;
 	int ret;
 	struct inode *inode;
@@ -171,11 +175,55 @@ static const struct file_operations sched_feat_fops = {
 	.release	= single_release,
 };
 
+/*
+ * Tuned sched values (base_slice, migration_cost, nr_migrate):
+ * ROM daemons may not rewrite them, the user still may.
+ */
+static ssize_t sched_tuned_u32_read(struct file *filp, char __user *ubuf,
+				    size_t cnt, loff_t *ppos)
+{
+	char buf[16];
+	int len = scnprintf(buf, sizeof(buf), "%u\n",
+			    *(u32 *)file_inode(filp)->i_private);
+
+	return simple_read_from_buffer(ubuf, cnt, ppos, buf, len);
+}
+
+static ssize_t sched_tuned_u32_write(struct file *filp,
+				     const char __user *ubuf,
+				     size_t cnt, loff_t *ppos)
+{
+	char buf[16];
+	u32 val;
+
+	if (tuning_lock_daemon())
+		return cnt;
+	if (cnt > 15)
+		cnt = 15;
+	if (copy_from_user(buf, ubuf, cnt))
+		return -EFAULT;
+	buf[cnt] = 0;
+	if (kstrtou32(strstrip(buf), 0, &val))
+		return -EINVAL;
+	*(u32 *)file_inode(filp)->i_private = val;
+	*ppos += cnt;
+	return cnt;
+}
+
+static const struct file_operations sched_tuned_u32_fops = {
+	.read	= sched_tuned_u32_read,
+	.write	= sched_tuned_u32_write,
+	.llseek	= default_llseek,
+};
+
 static ssize_t sched_scaling_write(struct file *filp, const char __user *ubuf,
 				   size_t cnt, loff_t *ppos)
 {
 	char buf[16];
 	unsigned int scaling;
+
+	if (tuning_lock_daemon())
+		return cnt;
 
 	if (cnt > 15)
 		cnt = 15;
@@ -629,6 +677,9 @@ static ssize_t sched_cgroup_write(struct file *filp, const char __user *ubuf,
 	char buf[16];
 	int mode;
 
+	if (tuning_lock_daemon())
+		return cnt;
+
 	if (cnt > 15)
 		cnt = 15;
 
@@ -692,14 +743,14 @@ static __init int sched_init_debug(void)
 	debugfs_create_file("preempt", 0644, debugfs_sched, NULL, &sched_dynamic_fops);
 #endif
 
-	debugfs_create_u32("base_slice_ns", 0644, debugfs_sched, &sysctl_sched_base_slice);
+	debugfs_create_file("base_slice_ns", 0644, debugfs_sched, &sysctl_sched_base_slice, &sched_tuned_u32_fops);
 
 	debugfs_create_u32("latency_warn_ms", 0644, debugfs_sched, &sysctl_resched_latency_warn_ms);
 	debugfs_create_u32("latency_warn_once", 0644, debugfs_sched, &sysctl_resched_latency_warn_once);
 
 	debugfs_create_file("tunable_scaling", 0644, debugfs_sched, NULL, &sched_scaling_fops);
-	debugfs_create_u32("migration_cost_ns", 0644, debugfs_sched, &sysctl_sched_migration_cost);
-	debugfs_create_u32("nr_migrate", 0644, debugfs_sched, &sysctl_sched_nr_migrate);
+	debugfs_create_file("migration_cost_ns", 0644, debugfs_sched, &sysctl_sched_migration_cost, &sched_tuned_u32_fops);
+	debugfs_create_file("nr_migrate", 0644, debugfs_sched, &sysctl_sched_nr_migrate, &sched_tuned_u32_fops);
 
 	sched_domains_mutex_lock();
 	update_sched_domain_debugfs();

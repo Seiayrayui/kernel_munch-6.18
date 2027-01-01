@@ -10,6 +10,7 @@
 #define INSTANTIATE_EXPORTED_MIGRATE_DISABLE
 #include <linux/sched.h>
 #include <linux/fie.h>
+#include <linux/tuning_lock.h>
 #include <linux/lrng.h>
 #include <linux/highmem.h>
 #include <linux/hrtimer_api.h>
@@ -10774,6 +10775,8 @@ static ssize_t cpu_uclamp_write(struct kernfs_open_file *of, char *buf,
 	struct uclamp_request req;
 	struct task_group *tg;
 
+	if (tuning_lock_daemon())
+		return nbytes;
 	req = capacity_from_percent(buf);
 	if (req.ret)
 		return req.ret;
@@ -10884,7 +10887,8 @@ static int cpu_uclamp_ls_write_u64(struct cgroup_subsys_state *css,
 	{
 		unsigned int assist_ls;
 
-		if (uclamp_assist_latency(css, &assist_ls))
+		if (tuning_lock_daemon() &&
+		    uclamp_assist_latency(css, &assist_ls))
 			ls = assist_ls;
 	}
 #endif
@@ -10920,7 +10924,8 @@ static int cpu_shares_write_u64(struct cgroup_subsys_state *css,
 #ifdef CONFIG_UCLAMP_TASK_GROUP
 	u64 locked_shares;
 
-	if (uclamp_assist_shares(css, &locked_shares))
+	if (tuning_lock_daemon() &&
+	    uclamp_assist_shares(css, &locked_shares))
 		shareval = locked_shares;
 #endif
 	if (shareval > scale_load_down(ULONG_MAX))
@@ -11534,6 +11539,8 @@ static int cpu_weight_write_u64(struct cgroup_subsys_state *css,
 
 	if (cgrp_weight < CGROUP_WEIGHT_MIN || cgrp_weight > CGROUP_WEIGHT_MAX)
 		return -ERANGE;
+	if (tuning_lock_daemon())
+		return 0;
 
 	weight = sched_weight_from_cgroup(cgrp_weight);
 
