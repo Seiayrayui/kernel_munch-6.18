@@ -297,6 +297,18 @@ do_devicecheck() {
   product=$(getprop ro.build.product 2>/dev/null);
   vendordevice=$(getprop ro.product.vendor.device 2>/dev/null);
   vendorproduct=$(getprop ro.vendor.product.device 2>/dev/null);
+  # Some recoveries/flashers leave the props above empty or only fill
+  # the per-partition variants; fall back to those and to build.prop
+  # files so munch/munchin are still recognised.
+  for prop in ro.product.system.device ro.product.product.device ro.product.odm.device ro.boot.hardware; do
+    device="$device $(getprop $prop 2>/dev/null)";
+  done;
+  for propfile in /system/build.prop /system/system/build.prop /vendor/build.prop /product/build.prop /odm/etc/build.prop; do
+    [ -f "$propfile" ] || continue;
+    for prop in ro.product.device ro.build.product ro.product.vendor.device ro.vendor.product.device ro.product.system.device ro.product.product.device ro.product.odm.device; do
+      device="$device $(file_getprop $propfile $prop 2>/dev/null)";
+    done;
+  done;
   for testname in $(grep '^device.name.*=' anykernel.sh | cut -d= -f2-); do
     for devicename in $device $product $vendordevice $vendorproduct; do
       if [ "$devicename" == "$testname" ]; then
@@ -307,7 +319,7 @@ do_devicecheck() {
     done;
   done;
   if [ ! "$match" ]; then
-    abort " " "Unsupported device. Aborting...";
+    abort " " "Unsupported device ($device $product $vendordevice $vendorproduct). Aborting...";
   fi;
 }
 int2ver() {
