@@ -116,7 +116,7 @@ jobs:
             scripts/kconfig/merge_config.sh -m -O out out/.config /tmp/no_ksu.fragment
           fi
           printf '%s\n' CONFIG_MEM_ALLOC_PROFILING=y CONFIG_PAGE_PINNER=y \
-            CONFIG_KASAN=y CONFIG_KASAN_HW_TAGS=y > /tmp/symbols.fragment
+            CONFIG_ARM64_MTE=y CONFIG_KASAN=y CONFIG_KASAN_HW_TAGS=y > /tmp/symbols.fragment
           scripts/kconfig/merge_config.sh -m -O out out/.config /tmp/symbols.fragment
           make O=out ARCH=arm64 LLVM=1 CLANG_TRIPLE=aarch64-linux-gnu- \
             CC="ccache clang" HOSTCC="ccache gcc" olddefconfig
@@ -182,8 +182,8 @@ jobs:
           cp -v "$BASE_DTB" ak3pack/dtb
           cp -v out/arch/arm64/boot/dtbo.img ak3pack/dtbo.img
           SHORT_SHA=$(echo "$GITHUB_SHA" | cut -c1-7)
-          sed -i "s/^kernel.string=.*/kernel.string=N0cturne 6.18 for POCO F4 (munch) $SHORT_SHA/" ak3pack/anykernel.sh
-          ZIP_NAME="N0cturne-POCO_F4-6.18-$(date +%y%m%d-%H%M).zip"
+          sed -i "s/^kernel.string=.*/kernel.string=efootball 6.18 for POCO F4 (munch) $SHORT_SHA/" ak3pack/anykernel.sh
+          ZIP_NAME="Efo-POCO_F4-6.18-$(date +%y%m%d-%H%M).zip"
           (cd ak3pack && zip -r9 "../${ZIP_NAME}" .)
           unzip -l "${ZIP_NAME}"
           echo "ZIP_NAME=${ZIP_NAME}" >> $GITHUB_ENV
