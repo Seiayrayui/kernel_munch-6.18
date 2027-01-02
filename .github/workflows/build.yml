@@ -9,7 +9,7 @@ on:
       kernel_branch:
         description: "Branch to build"
         required: true
-        default: "android17-6.18"
+        default: "main"
       ksu:
         description: "KernelSU-Next in-kernel (off = CONFIG_KSU not set, for boot isolation testing)"
         required: false
