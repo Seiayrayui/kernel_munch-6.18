@@ -103,6 +103,9 @@ jobs:
             printf '# CONFIG_KSU is not set\n' > /tmp/no_ksu.fragment
             scripts/kconfig/merge_config.sh -m -O out out/.config /tmp/no_ksu.fragment
           fi
+          printf '%s\n' CONFIG_MEM_ALLOC_PROFILING=y CONFIG_PAGE_PINNER=y \
+            CONFIG_KASAN=y CONFIG_KASAN_HW_TAGS=y > /tmp/symbols.fragment
+          scripts/kconfig/merge_config.sh -m -O out out/.config /tmp/symbols.fragment
           make O=out ARCH=arm64 LLVM=1 CLANG_TRIPLE=aarch64-linux-gnu- \
             CC="ccache clang" HOSTCC="ccache gcc" olddefconfig
           echo "=== KSU check (ksu=$KSU_FEATURE) ==="
@@ -133,6 +136,17 @@ jobs:
           test -s out/arch/arm64/boot/dtbo.img
           test -s out/arch/arm64/boot/dtb.img
           ls -la out/arch/arm64/boot/dtbo.img out/arch/arm64/boot/dtb.img
+
+      - name: Check symbols
+        run: |
+          for s in mem_alloc_profiling_key page_pinner_inited __page_pinner_put_page kasan_flag_enabled; do
+            if grep -q " __ksymtab_${s}$" out/System.map; then
+              echo "OK      $s"
+            else
+              echo "MISSING $s"
+            fi
+          done
+          grep -E 'MEM_ALLOC_PROFILING|PAGE_PINNER|KASAN' out/.config || true
 
       - name: Package Kernel
         run: |
