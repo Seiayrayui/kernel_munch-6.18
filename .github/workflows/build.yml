@@ -32,6 +32,19 @@ jobs:
           submodules: true
           fetch-depth: 1
 
+      - name: Patch binder and ramoops
+        run: |
+          set -e
+          F=drivers/android/binderfs.c
+          D=arch/arm64/boot/dts/qcom/sm8250-xiaomi-munch-base.dts
+          sed -i 's/\.freeze_notification = false,/.freeze_notification = true,/' $F
+          grep -q '\.freeze_notification = true,' $F
+          if ! grep -q 'record-size' $D; then
+            sed -i 's/pmsg-size = <0x200000>;/record-size = <0x80000>;\n\t\t\tpmsg-size = <0x100000>;/' $D
+          fi
+          grep -q 'record-size = <0x80000>;' $D
+          grep -q 'pmsg-size = <0x100000>;' $D
+
       - name: Install Dependencies
         run: |
           sudo apt update
