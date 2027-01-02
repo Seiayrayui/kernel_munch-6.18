@@ -56,9 +56,9 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/.cache/ccache
-          key: ccache-6.18-${{ hashFiles('.github/workflows/build.yml', 'arch/arm64/configs/munch.fragment', 'arch/arm64/configs/munch-camera.fragment') }}-${{ github.sha }}
+          key: ccache-6.18-${{ hashFiles('.github/workflows/build.yml', 'arch/arm64/configs/munch.fragment') }}-${{ github.sha }}
           restore-keys: |
-            ccache-6.18-${{ hashFiles('.github/workflows/build.yml', 'arch/arm64/configs/munch.fragment', 'arch/arm64/configs/munch-camera.fragment') }}-
+            ccache-6.18-${{ hashFiles('.github/workflows/build.yml', 'arch/arm64/configs/munch.fragment') }}-
             ccache-6.18-
 
       - name: Download Neutron Clang
@@ -85,7 +85,7 @@ jobs:
           export SUBARCH=arm64
           make O=out ARCH=arm64 LLVM=1 CLANG_TRIPLE=aarch64-linux-gnu- \
             CC="ccache clang" HOSTCC="ccache gcc" gki_defconfig
-          scripts/kconfig/merge_config.sh -m -O out out/.config arch/arm64/configs/munch.fragment arch/arm64/configs/munch-camera.fragment
+          scripts/kconfig/merge_config.sh -m -O out out/.config arch/arm64/configs/munch.fragment
           if [ "$KSU_FEATURE" = "off" ]; then
             printf '# CONFIG_KSU is not set\n' > /tmp/no_ksu.fragment
             scripts/kconfig/merge_config.sh -m -O out out/.config /tmp/no_ksu.fragment
