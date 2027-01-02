@@ -2,7 +2,7 @@
 ## AnyKernel3 by osm0sis @ xda-developers
 
 properties() { '
-kernel.string=Celestine Fork 6.18 for POCO F4 (munch)
+kernel.string=N0cturne 6.18 for POCO F4 (munch)
 do.devicecheck=1
 do.modules=0
 do.systemless=0
