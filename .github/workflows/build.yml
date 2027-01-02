@@ -65,6 +65,18 @@ jobs:
             unzip \
             zstd
 
+      - name: Install newer pahole
+        run: |
+          set -e
+          sudo apt install -y cmake libdw-dev zlib1g-dev
+          git clone --depth 1 --branch v1.30 --recurse-submodules --shallow-submodules \
+            https://github.com/acmel/dwarves /tmp/dwarves
+          cmake -S /tmp/dwarves -B /tmp/dwarves/build -DCMAKE_BUILD_TYPE=Release -D__LIB=lib
+          sudo cmake --build /tmp/dwarves/build --target install -j$(nproc)
+          sudo ldconfig
+          hash -r
+          pahole --version
+
       - name: Cache ccache
         uses: actions/cache@v4
         with:
